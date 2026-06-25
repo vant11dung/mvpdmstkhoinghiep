@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TutorConnect - Hệ thống nhận lớp gia sư thông minh</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+  <style>
+    :root {
+      --primary: #2563eb;
+      --secondary: #64748b;
+      --bg-body: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --border: #e2e8f0;
+      --success: #22c55e;
+      --danger: #ef4444;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg-body); color: var(--text-main); }
+
+    /* --- GIAO DIỆN ĐĂNG NHẬP --- */
+    #login-screen { 
+      position: fixed; inset: 0; 
+      background: linear-gradient(45deg, #1e293b, #2563eb); 
+      display: flex; align-items: center; justify-content: center; z-index: 9999; 
+    }
+    .login-container {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      padding: 50px; border-radius: 30px; width: 450px;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+    .login-container h2 { font-size: 2rem; margin-bottom: 10px; color: #1e293b; }
+    .login-container p { color: var(--secondary); margin-bottom: 30px; font-size: 0.9rem; }
+    .input-group { position: relative; margin-bottom: 20px; text-align: left; }
+    .input-group i { position: absolute; left: 15px; top: 15px; color: var(--secondary); }
+    .input-group input { 
+      width: 100%; padding: 15px 15px 15px 45px; border-radius: 12px; 
+      border: 1px solid var(--border); outline: none; transition: 0.3s;
+    }
+    .input-group input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1); }
+
+    /* --- LAYOUT CHÍNH --- */
+    #main-app { display: none; }
+    header { background: white; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+    .navbar { max-width: 1400px; margin: 0 auto; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .logo { font-size: 1.6rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 10px; }
+    
+    .layout-wrapper { max-width: 1400px; margin: 30px auto; padding: 0 2rem; display: grid; grid-template-columns: 260px 1fr 320px; gap: 30px; }
+
+    /* SIDEBAR LEFT */
+    .sidebar-left { background: white; border-radius: 20px; padding: 20px; border: 1px solid var(--border); height: fit-content; position: sticky; top: 100px; }
+    .nav-btn { 
+      display: flex; align-items: center; gap: 15px; padding: 15px; 
+      border-radius: 12px; cursor: pointer; font-weight: 600; color: var(--secondary); margin-bottom: 10px; transition: 0.3s;
+    }
+    .nav-btn:hover { background: #eff6ff; color: var(--primary); }
+    .nav-btn.active { background: var(--primary); color: white; }
+
+    /* CONTENT AREA */
+    .content-section { display: none; }
+    .content-section.active { display: block; animation: slideUp 0.5s ease; }
+
+    /* CLASS CARDS */
+    .tutor-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 25px; }
+    .tutor-card { 
+      background: white; border-radius: 24px; padding: 25px; border: 1px solid var(--border); 
+      text-align: center; transition: 0.3s; position: relative; overflow: hidden;
+    }
+    .tutor-card:hover { transform: translateY(-10px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+    .tutor-card img { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; margin-bottom: 15px; border: 4px solid #f1f5f9; }
+    .badge { position: absolute; top: 15px; right: 15px; padding: 5px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; }
+    .badge-online { background: #dcfce7; color: #15803d; }
+    .badge-offline { background: #fee2e2; color: #b91c1c; }
+
+    /* TKB INTERFACE */
+    .tkb-card { background: white; border-radius: 24px; border: 1px solid var(--border); padding: 20px; overflow-x: auto; }
+    .tkb-table { width: 100%; border-collapse: separate; border-spacing: 10px; min-width: 800px; }
+    .tkb-table th { padding: 15px; background: #f8fafc; border-radius: 10px; color: var(--secondary); font-size: 0.8rem; text-transform: uppercase; }
+    .tkb-table td { width: 12%; height: 100px; background: #fcfcfc; border: 1px dashed #e2e8f0; border-radius: 12px; vertical-align: top; padding: 10px; }
+    .tkb-event { background: #e0f2fe; color: #0369a1; padding: 8px; border-radius: 8px; font-size: 0.75rem; border-left: 4px solid var(--primary); margin-bottom: 5px; }
+
+    /* GIAO DIỆN NẠP TIỀN MỚI */
+    .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
+    .payment-card { border: 1px solid var(--border); border-radius: 15px; padding: 15px; display: flex; align-items: center; gap: 15px; cursor: pointer; transition: 0.2s; background: white; }
+    .payment-card:hover, .payment-card.active { border-color: var(--primary); background: #eff6ff; box-shadow: 0 0 0 2px rgba(37,99,235,0.1); }
+    .payment-card img { width: 40px; height: 40px; border-radius: 8px; object-fit: contain; }
+    .amount-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .amount-chip { border: 1px solid var(--border); padding: 12px; border-radius: 10px; text-align: center; cursor: pointer; transition: 0.2s; font-weight: 600; background: white; }
+    .amount-chip:hover, .amount-chip.active { background: var(--primary); color: white; border-color: var(--primary); }
+    .custom-amount { width: 100%; padding: 15px; border-radius: 10px; border: 1px solid var(--border); outline: none; font-weight: 600; font-family: inherit; font-size: 1rem; }
+    .custom-amount:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+
+    /* RIGHT SIDEBAR */
+    .sidebar-right { background: white; border-radius: 24px; padding: 25px; border: 1px solid var(--border); height: fit-content; position: sticky; top: 100px;}
+    .rating-item { display: flex; gap: 15px; align-items: flex-start; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f1f5f9; }
+    .rating-item img { width: 40px; height: 40px; border-radius: 50%; }
+
+    /* BUTTONS */
+    .btn { padding: 12px 25px; border-radius: 12px; border: none; font-weight: 700; cursor: pointer; transition: 0.2s; width: 100%; font-family: inherit; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    /* MODAL */
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 2000; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+    .modal-content { background: white; width: 850px; border-radius: 30px; padding: 40px; position: relative; }
+
+    /* FORM LỌC */
+    .filter-container { display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap; }
+    .filter-control { flex: 1; min-width: 180px; padding: 15px; border-radius: 15px; border: 1px solid var(--border); outline: none; font-family: inherit; }
+
+    /* --- CSS AI CHAT --- */
+    .ai-chat-btn {
+      position: fixed; bottom: 30px; right: 30px; background: linear-gradient(135deg, var(--primary), #3b82f6);
+      color: white; width: 65px; height: 65px; border-radius: 50%; display: flex; align-items: center; 
+      justify-content: center; font-size: 1.8rem; cursor: pointer; box-shadow: 0 10px 25px rgba(37,99,235,0.4); 
+      z-index: 1000; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .ai-chat-btn:hover { transform: scale(1.15) rotate(10deg); }
+    
+    .ai-chat-window {
+      position: fixed; bottom: 110px; right: 30px; width: 380px; height: 580px; background: white; 
+      border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); border: 1px solid var(--border); 
+      display: none; flex-direction: column; z-index: 1000; overflow: hidden; 
+      animation: slideUp 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+    }
+    .chat-header {
+      background: linear-gradient(135deg, var(--primary), #3b82f6); color: white; padding: 20px; font-weight: 700; 
+      display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+      z-index: 2;
+    }
+    .chat-body {
+      flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; 
+      gap: 15px; background: #f8fafc; scroll-behavior: smooth;
+    }
+    .chat-msg {
+      max-width: 88%; padding: 14px 18px; border-radius: 20px; font-size: 0.9rem; line-height: 1.5;
+      animation: fadeIn 0.3s ease; position: relative;
+    }
+    .msg-ai {
+      background: white; border: 1px solid var(--border); align-self: flex-start; 
+      border-bottom-left-radius: 4px; color: var(--text-main); box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+    }
+    .msg-user {
+      background: var(--primary); color: white; align-self: flex-end; 
+      border-bottom-right-radius: 4px; box-shadow: 0 2px 8px rgba(37,99,235,0.2);
+    }
+    
+    /* Quick Replies */
+    .chat-quick-replies {
+        display: flex; gap: 8px; overflow-x: auto; padding-bottom: 5px; margin-top: 5px;
+    }
+    .chat-quick-replies::-webkit-scrollbar { display: none; }
+    .quick-reply-btn {
+        background: #eff6ff; color: var(--primary); border: 1px solid #bfdbfe; padding: 8px 12px;
+        border-radius: 15px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+        transition: 0.2s; font-family: inherit;
+    }
+    .quick-reply-btn:hover { background: var(--primary); color: white; }
+
+    /* Typing Indicator */
+    .typing-indicator {
+        display: none; align-items: center; gap: 5px; padding: 12px 18px; 
+        background: white; border: 1px solid var(--border); border-radius: 20px;
+        border-bottom-left-radius: 4px; align-self: flex-start; width: fit-content;
+    }
+    .dot { width: 6px; height: 6px; background: var(--secondary); border-radius: 50%; animation: bounce 1.4s infinite ease-in-out both; }
+    .dot:nth-child(1) { animation-delay: -0.32s; }
+    .dot:nth-child(2) { animation-delay: -0.16s; }
+
+    /* Chat Mini Cards */
+    .chat-mini-card {
+        background: white; border: 1px solid var(--border); border-radius: 16px; padding: 12px;
+        margin-top: 10px; display: flex; align-items: center; gap: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    }
+    .chat-mini-card img { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; }
+    .chat-mini-info { flex: 1; }
+    .chat-mini-info h4 { font-size: 0.9rem; margin-bottom: 3px; color: var(--text-main); }
+    .chat-mini-info p { font-size: 0.75rem; color: var(--secondary); margin-bottom: 0; }
+    .chat-mini-btn {
+        background: #eff6ff; color: var(--primary); border: none; padding: 8px; border-radius: 10px;
+        cursor: pointer; font-size: 0.8rem; font-weight: 700; transition: 0.2s;
+    }
+    .chat-mini-btn:hover { background: var(--primary); color: white; }
+
+    .chat-footer {
+      padding: 15px; background: white; border-top: 1px solid var(--border); display: flex; gap: 10px; align-items: center; z-index: 2;
+    }
+    .chat-input {
+      flex: 1; padding: 14px 18px; border: 1px solid var(--border); border-radius: 24px; 
+      outline: none; font-family: inherit; font-size: 0.9rem; background: #f8fafc; transition: 0.3s;
+    }
+    .chat-input:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
+    .chat-send {
+      background: var(--primary); color: white; border: none; width: 48px; height: 48px; 
+      border-radius: 50%; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .chat-send:hover { background: #1d4ed8; transform: scale(1.05); }
+
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
+  </style>
+</head>
+<body>
+
+  <div id="login-screen">
+    <div class="login-container">
+      <div style="font-size: 3rem; color: var(--primary); margin-bottom: 15px;"><i class="fa-solid fa-graduation-cap"></i></div>
+      <h2>Chào mừng Gia sư trở lại</h2>
+      <p>Vui lòng đăng nhập để quản lý lịch dạy và nhận lớp mới</p>
+      
+      <div class="input-group">
+        <i class="fa-solid fa-user"></i>
+        <input type="text" id="userInput" placeholder="Tên đăng nhập nhận lớp">
+      </div>
+      <div class="input-group">
+        <i class="fa-solid fa-lock"></i>
+        <input type="password" id="passInput" placeholder="Mật khẩu">
+      </div>
+      
+      <button class="btn btn-primary" onclick="validateLogin()">Đăng nhập ngay</button>
+      <div id="loginError" style="color: var(--danger); font-size: 0.85rem; margin-top: 15px; display: none;">Tên đăng nhập hoặc mật khẩu không chính xác!</div>
+    </div>
+  </div>
+
+  <div id="main-app">
+    <header>
+      <div class="navbar">
+        <div class="logo"><i class="fa-solid fa-bolt-lightning"></i> TutorConnect Partner</div>
+        <div style="display: flex; gap: 30px; align-items: center;">
+          <div style="text-align: right;">
+            <div id="currentUserName" style="font-weight: 800; color: #1e293b;">Gia sư</div>
+            <div style="color: var(--success); font-weight: 700; font-size: 0.9rem;"><i class="fa-solid fa-wallet"></i> <span id="balanceDisplay">1,500,000</span>đ</div>
+          </div>
+          <button onclick="location.reload()" style="background:none; border:none; color:var(--secondary); cursor:pointer; font-size: 1.2rem;"><i class="fa-solid fa-power-off"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout-wrapper">
+      <aside class="sidebar-left">
+        <div class="nav-btn active" onclick="switchTab('home', this)"><i class="fa-solid fa-compass"></i> Khám phá lớp học</div>
+        <div class="nav-btn" onclick="switchTab('schedule', this)"><i class="fa-solid fa-calendar-check"></i> Lịch dạy của tôi</div>
+        <div class="nav-btn" onclick="switchTab('topup', this)"><i class="fa-solid fa-credit-card"></i> Ví tài khoản</div>
+        <div class="nav-btn" onclick="switchTab('settings', this)"><i class="fa-solid fa-gear"></i> Cài đặt</div>
+      </aside>
+
+      <main>
+        <section id="sec-home" class="content-section active">
+          <div class="filter-container">
+            <input type="text" id="searchInput" class="filter-control" placeholder="Tìm kiếm môn học, yêu cầu..." oninput="filterData()">
+            <select id="subjectFilter" class="filter-control" onchange="filterData()">
+              <option value="all">Tất cả môn học</option>
+            </select>
+            <select id="genderFilter" class="filter-control" onchange="filterData()">
+              <option value="all">Yêu cầu gia sư</option>
+              <option value="Nam">Gia sư Nam</option>
+              <option value="Nữ">Gia sư Nữ</option>
+            </select>
+            <select id="modeFilter" class="filter-control" onchange="filterData()">
+              <option value="all">Tất cả hình thức</option>
+              <option value="Online">Online</option>
+              <option value="Offline">Offline</option>
+            </select>
+          </div>
+          <div id="tutorList" class="tutor-grid"></div>
+        </section>
+
+        <section id="sec-schedule" class="content-section">
+          <h2 style="margin-bottom:20px;">Thời khóa biểu dạy học</h2>
+          <div class="tkb-card">
+            <table class="tkb-table">
+              <thead>
+                <tr>
+                  <th>Ca dạy</th><th>Thứ 2</th><th>Thứ 3</th><th>Thứ 4</th><th>Thứ 5</th><th>Thứ 6</th><th>Thứ 7</th><th>CN</th>
+                </tr>
+              </thead>
+              <tbody id="tkbBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="sec-topup" class="content-section">
+          <div style="background:white; padding:40px; border-radius:24px; border:1px solid var(--border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 1px solid #f1f5f9;">
+              <div>
+                <h2 style="margin-bottom: 5px;">Nạp tiền quỹ nhận lớp</h2>
+                <p style="color:var(--secondary); font-size:0.9rem;">Dùng để khấu trừ phí nhận lớp (phí kết nối học sinh)</p>
+              </div>
+              <div style="text-align: right;">
+                <div style="color:var(--secondary); font-size:0.9rem;">Số dư khả dụng</div>
+                <div style="color:var(--success); font-size:1.6rem; font-weight:800;" id="walletBal">1,500,000đ</div>
+              </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px;">
+              <div>
+                <h3 style="font-size:1.05rem; margin-bottom:15px; color:var(--text-main);">1. Phương thức thanh toán</h3>
+                <div class="payment-grid">
+                  <div class="payment-card active" onclick="selectPayment(this)">
+                    <img src="https://upload.wikimedia.org/wikipedia/vi/f/fe/MoMo_Logo.png" alt="MoMo">
+                    <div style="font-weight:600; font-size:0.95rem;">Ví MoMo</div>
+                  </div>
+                  <div class="payment-card" onclick="selectPayment(this)">
+                    <img src="https://vnpay.vn/s1/statics.vnpay.vn/2023/9/06ncktiwd6dc1694418189687.png" alt="VNPay">
+                    <div style="font-weight:600; font-size:0.95rem;">VNPay</div>
+                  </div>
+                  <div class="payment-card" onclick="selectPayment(this)">
+                    <img src="https://cdn.haitrieu.com/wp-content/uploads/2022/01/Logo-ZaloPay-Square.png" alt="ZaloPay">
+                    <div style="font-weight:600; font-size:0.95rem;">ZaloPay</div>
+                  </div>
+                  <div class="payment-card" onclick="selectPayment(this)">
+                    <div style="width:40px; height:40px; background:#f1f5f9; border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--primary); font-size:1.2rem;"><i class="fa-solid fa-building-columns"></i></div>
+                    <div style="font-weight:600; font-size:0.95rem;">Thẻ ATM/Visa</div>
+                  </div>
+                </div>
+                <h3 style="font-size:1.05rem; margin-bottom:15px; color:var(--text-main);">2. Chọn số tiền nạp</h3>
+                <div class="amount-grid">
+                  <div class="amount-chip" onclick="selectAmount(100000, this)">100,000đ</div>
+                  <div class="amount-chip" onclick="selectAmount(200000, this)">200,000đ</div>
+                  <div class="amount-chip active" onclick="selectAmount(500000, this)">500,000đ</div>
+                  <div class="amount-chip" onclick="selectAmount(1000000, this)">1,000,000đ</div>
+                  <div class="amount-chip" onclick="selectAmount(2000000, this)">2,000,000đ</div>
+                  <div class="amount-chip" onclick="selectAmount(5000000, this)">5,000,000đ</div>
+                </div>
+                <input type="number" id="customAmountInput" class="custom-amount" placeholder="Hoặc nhập số tiền khác (VD: 150000)" oninput="customAmount()">
+              </div>
+              <div style="background:#f8fafc; padding:30px; border-radius:20px; height:fit-content; border: 1px solid var(--border);">
+                <h3 style="font-size:1.1rem; margin-bottom:20px;">Thông tin giao dịch</h3>
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:var(--secondary); font-size:0.95rem;">
+                  <span>Mã giao dịch</span>
+                  <span style="font-weight:600; color:var(--text-main);">#TC<span id="transID">98231</span></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:var(--secondary); font-size:0.95rem;">
+                  <span>Số tiền nạp</span>
+                  <span id="summaryAmount" style="font-weight:600; color:var(--text-main);">500,000đ</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:var(--secondary); font-size:0.95rem;">
+                  <span>Phí dịch vụ</span>
+                  <span style="font-weight:600; color:var(--success);">Miễn phí</span>
+                </div>
+                <hr style="border:none; border-top:1px dashed #cbd5e1; margin:20px 0;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:25px; align-items:center;">
+                  <span style="font-weight:700;">Tổng thanh toán</span>
+                  <span id="totalAmount" style="font-size:1.6rem; font-weight:800; color:var(--primary);">500,000đ</span>
+                </div>
+                <button class="btn btn-primary" style="font-size:1.05rem; padding:15px; box-shadow: 0 10px 15px -3px rgba(37,99,235,0.3);" onclick="processPayment()">
+                  <i class="fa-solid fa-shield-halved" style="margin-right:8px;"></i> Nạp tiền an toàn
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="sidebar-right">
+        <h3 style="margin-bottom:20px; font-size:1.1rem;">Phản hồi từ Phụ huynh</h3>
+        <div id="reviewContainer" style="max-height: 350px; overflow-y: auto; padding-right: 5px;"></div>
+        <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #f1f5f9;">
+            <h3 style="margin-bottom:15px; font-size:1.05rem;">Báo cáo tiến độ lớp học</h3>
+            <select id="reviewTutor" class="filter-control" style="width:100%; margin-bottom:12px; padding:12px; font-size:0.85rem; border-radius:10px;"></select>
+            <select id="reviewStar" class="filter-control" style="width:100%; margin-bottom:12px; padding:12px; font-size:0.85rem; border-radius:10px;">
+                <option value="5">🟢 Đang học tốt (Giữ lớp)</option>
+                <option value="4">🟡 Có tiến bộ (Bình thường)</option>
+                <option value="1">🔴 Học sinh nghỉ học (Hủy lịch)</option>
+            </select>
+            <textarea id="reviewText" class="filter-control" rows="3" placeholder="Ghi chú về buổi học hoặc phản hồi từ phụ huynh..." style="width:100%; margin-bottom:12px; padding:12px; font-size:0.85rem; border-radius:10px; resize:none;"></textarea>
+            <button class="btn btn-primary" style="padding:12px; font-size: 0.9rem;" onclick="submitReview()">
+                <i class="fa-solid fa-paper-plane" style="margin-right: 5px;"></i> Gửi báo cáo lớp
+            </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="hireModal" class="modal">
+    <div class="modal-content" id="modalBox">
+      <span onclick="closeModal()" style="position:absolute; top:20px; right:25px; cursor:pointer; font-size:1.8rem; z-index: 10;">&times;</span>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <div class="ai-chat-btn" onclick="toggleChat()">
+    <i class="fa-solid fa-robot"></i>
+  </div>
+
+  <div class="ai-chat-window" id="aiChatWindow">
+    <div class="chat-header">
+      <div>
+        <div style="font-size: 1.05rem;"><i class="fa-solid fa-wand-magic-sparkles"></i> Trợ lý AI Tìm Lớp</div>
+        <div style="font-size: 0.75rem; font-weight: 400; opacity: 0.9; margin-top: 2px;">Hệ thống lọc lớp tự động hoạt động</div>
+      </div>
+      <i class="fa-solid fa-xmark" style="cursor:pointer; font-size:1.3rem; padding: 5px;" onclick="toggleChat()"></i>
+    </div>
+    
+    <div class="chat-body" id="chatBody">
+      <div class="chat-msg msg-ai">
+        Chào Gia sư! Mình là Trợ lý AI quét lớp của TutorConnect. Bạn muốn tìm lớp dạy môn gì, hình thức nào và mức lương mong muốn khoảng bao nhiêu?
+        <div class="chat-quick-replies">
+            <button class="quick-reply-btn" onclick="sendQuickReply('Tìm lớp IELTS gia sư nữ online')">IELTS Nữ Online</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('Lớp Lập trình C++')">Lập trình C++</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('Tìm lớp Toán cấp tốc lương cao')">Toán lương cao</button>
+        </div>
+      </div>
+    </div>
+    
+    <div id="typingIndicator" style="padding: 0 20px; display: none; margin-top: -5px; margin-bottom: 10px;">
+        <div class="typing-indicator" style="display: flex;">
+            <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+    </div>
+
+    <div class="chat-footer">
+      <input type="text" id="chatInput" class="chat-input" placeholder="Ví dụ: Tìm lớp lý offline lương trên 300k..." onkeypress="if(event.key === 'Enter') sendChat()">
+      <button class="chat-send" onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+    </div>
+  </div>
+
+  <script>
+    const validUsers = {
+      "giasu_phuongthao": { pass: "10052007", name: "Gia sư Phương Thảo" },
+      "giasu_tiendung": { pass: "24032007", name: "Gia sư Tiến Dũng" }
+    };
+
+    let userBalance = 1500000;
+    let myClasses = [];
+    const timeSlots = ["08:00 - 10:00", "10:00 - 12:00", "14:00 - 16:00", "16:00 - 18:00", "19:00 - 21:00"];
+
+    // DANH SÁCH LỚP HỌC ĐANG CẦN GIA SƯ (Đã đảo ngược từ 50 Gia sư thành 50 Lớp học)
+    const tutors = [
+      { id: 1, name: "Lớp 11: Tiếng Anh IELTS (Mã: L01)", gender: "Nữ", sub: "Tiếng Anh IELTS", rate: 350000, fee: 180000, mode: "Online", img: "https://i.pravatar.cc/150?u=a1", days: [1,3,5], slots: [0,1,4], star: 4.9 },
+      { id: 2, name: "Lớp Đại học: Python Cơ Bản (Mã: L02)", gender: "Nam", sub: "Lập trình Python", rate: 450000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a2", days: [2,4,6], slots: [2,3], star: 5.0 },
+      { id: 3, name: "Lớp 12: Toán Cao Cấp Ôn Thi (Mã: L03)", gender: "Nữ", sub: "Toán cao cấp", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a3", days: [1,2,3], slots: [1,2], star: 4.8 },
+      { id: 4, name: "Lớp Người Lớn: Piano Cổ Điển (Mã: L04)", gender: "Nam", sub: "Piano & Jazz", rate: 500000, fee: 250000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a4", days: [6,0], slots: [0,1,2,3], star: 4.7 },
+      { id: 5, name: "Lớp 9: Ngữ Văn Luyện Thi Vào 10 (Mã: L05)", gender: "Nữ", sub: "Ngữ Văn & Nghị luận", rate: 200000, fee: 100000, mode: "Online", img: "https://i.pravatar.cc/150?u=a5", days: [1,4,5], slots: [4], star: 4.9 },
+      { id: 6, name: "Lớp Luyện Kỹ Năng: Photoshop/AI (Mã: L06)", gender: "Nam", sub: "Thiết kế đồ họa", rate: 400000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a6", days: [2,5,6], slots: [0,3], star: 4.6 },
+      { id: 7, name: "Lớp Nghề: Lập Trình Frontend (Mã: L07)", gender: "Nữ", sub: "Lập trình Web", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a7", days: [1,2,3,4], slots: [2,3,4], star: 4.8 },
+      { id: 8, name: "Lớp Bách Khoa: Vật Lý Đại Cương (Mã: L08)", gender: "Nam", sub: "Vật lý đại cương", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a8", days: [1,3,5], slots: [1,2], star: 4.5 },
+      { id: 9, name: "Lớp Giao Tiếp: Tiếng Trung HSK3 (Mã: L09)", gender: "Nữ", sub: "Tiếng Trung HSK", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a9", days: [2,4,6], slots: [3,4], star: 4.9 },
+      { id: 10, name: "Lớp Kế Toán Tổng Hợp Doanh Nghiệp (Mã: L10)", gender: "Nam", sub: "Kế toán tài chính", rate: 280000, fee: 140000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a10", days: [1,5,0], slots: [0,1], star: 4.7 },
+      { id: 11, name: "Lớp Luyện Thi: Tiếng Nhật JLPT N3 (Mã: L11)", gender: "Nữ", sub: "Tiếng Nhật JLPT", rate: 320000, fee: 160000, mode: "Online", img: "https://i.pravatar.cc/150?u=a11", days: [3,4,5], slots: [2,4], star: 4.8 },
+      { id: 12, name: "Lớp Công Nghệ: Toán Rời Rạc (Mã: L12)", gender: "Nam", sub: "Toán rời rạc", rate: 270000, fee: 130000, mode: "Online", img: "https://i.pravatar.cc/150?u=a12", days: [1,2,6], slots: [1,3], star: 4.6 },
+      { id: 13, name: "Lớp Doanh Nghiệp: Facebook Ads (Mã: L13)", gender: "Nữ", sub: "Digital Marketing", rate: 450000, fee: 220000, mode: "Online", img: "https://i.pravatar.cc/150?u=a13", days: [2,4,5], slots: [3,4], star: 5.0 },
+      { id: 14, name: "Lớp Trẻ Em: Guitar Đệm Hát Cơ Bản (Mã: L14)", gender: "Nam", sub: "Guitar cơ bản", rate: 200000, fee: 100000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a14", days: [0,6], slots: [1,2,3], star: 4.9 },
+      { id: 15, name: "Lớp Kỹ Năng: Thuyết Trình Trước Đám Đông (Mã: L15)", gender: "Nữ", sub: "Kỹ năng giao tiếp", rate: 350000, fee: 170000, mode: "Online", img: "https://i.pravatar.cc/150?u=a15", days: [1,3,4], slots: [4], star: 4.7 },
+      { id: 16, name: "Lớp 11: Hóa Học Nâng Cao (Mã: L16)", gender: "Nam", sub: "Hóa đại cương", rate: 250000, fee: 120000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a16", days: [2,4,6], slots: [0,1], star: 4.5 },
+      { id: 17, name: "Lớp ĐH: Xác Suất Thống Kê (Mã: L17)", gender: "Nữ", sub: "Xác suất thống kê", rate: 280000, fee: 140000, mode: "Online", img: "https://i.pravatar.cc/150?u=a17", days: [1,4,5], slots: [2,3], star: 4.8 },
+      { id: 18, name: "Lớp Cấu Trúc Dữ Liệu C++ Cấp Tốc (Mã: L18)", gender: "Nam", sub: "Lập trình C++", rate: 350000, fee: 180000, mode: "Online", img: "https://i.pravatar.cc/150?u=a18", days: [2,3,6], slots: [1,4], star: 4.9 },
+      { id: 19, name: "Lớp Mất Gốc: Tiếng Anh Giao Tiếp (Mã: L19)", gender: "Nữ", sub: "Tiếng Anh Giao tiếp", rate: 200000, fee: 100000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a19", days: [1,3,5], slots: [2,3], star: 4.7 },
+      { id: 20, name: "Lớp Ôn Tập: Triết Học Đại Cương (Mã: L20)", gender: "Nam", sub: "Triết học Mác-Lênin", rate: 180000, fee: 90000, mode: "Online", img: "https://i.pravatar.cc/150?u=a20", days: [0,6], slots: [0,1], star: 4.4 },
+      { id: 21, name: "Lớp Xuất Khẩu: Tiếng Hàn TOPIK I (Mã: L21)", gender: "Nữ", sub: "Tiếng Hàn TOPIK", rate: 320000, fee: 160000, mode: "Online", img: "https://i.pravatar.cc/150?u=a21", days: [2,4,5], slots: [3,4], star: 4.8 },
+      { id: 22, name: "Lớp ĐH Ngoại Thương: Kinh Tế Vi Mô (Mã: L22)", gender: "Nam", sub: "Kinh tế vi mô", rate: 260000, fee: 130000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a22", days: [1,2,3], slots: [1,2], star: 4.6 },
+      { id: 23, name: "Lớp Thi Thần Tượng: Thanh Nhạc Cơ Bản (Mã: L23)", gender: "Nữ", sub: "Thanh nhạc", rate: 400000, fee: 200000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a23", days: [4,5,6], slots: [1,2,3], star: 5.0 },
+      { id: 24, name: "Lớp Cao Học: Quản Trị Chiến Lược (Mã: L24)", gender: "Nam", sub: "Quản trị kinh doanh", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a24", days: [1,3,5], slots: [4], star: 4.7 },
+      { id: 25, name: "Lớp Data Science: Python & Pandas (Mã: L25)", gender: "Nữ", sub: "Lập trình Python", rate: 400000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a25", days: [2,4,6], slots: [0,1], star: 4.9 },
+      { id: 26, name: "Lớp 10: Toán Hình Học Không Gian (Mã: L26)", gender: "Nam", sub: "Toán cao cấp", rate: 240000, fee: 120000, mode: "Online", img: "https://i.pravatar.cc/150?u=a26", days: [1,2,4], slots: [2,3], star: 4.5 },
+      { id: 27, name: "Lớp Chuyên Sâu: PowerBI & SQL (Mã: L27)", gender: "Nữ", sub: "Phân tích dữ liệu", rate: 500000, fee: 250000, mode: "Online", img: "https://i.pravatar.cc/150?u=a27", days: [3,5,6], slots: [3,4], star: 4.9 },
+      { id: 28, name: "Lớp Cam kết: IELTS 6.5 Từ Đầu (Mã: L28)", gender: "Nam", sub: "Tiếng Anh IELTS", rate: 360000, fee: 180000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a28", days: [1,2,3], slots: [1,4], star: 4.8 },
+      { id: 29, name: "Lớp Trẻ Em: Tiếng Trung Thiếu Nhi (Mã: L29)", gender: "Nữ", sub: "Tiếng Trung HSK", rate: 290000, fee: 145000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a29", days: [2,4,0], slots: [0,2], star: 4.7 },
+      { id: 30, name: "Lớp ĐH Luật: Luật Thương Mại Quốc Tế (Mã: L30)", gender: "Nam", sub: "Luật thương mại", rate: 350000, fee: 175000, mode: "Online", img: "https://i.pravatar.cc/150?u=a30", days: [1,4,5], slots: [3,4], star: 4.6 },
+      { id: 31, name: "Lớp Cao Đẳng: Lịch Sử Tư Tưởng (Mã: L31)", gender: "Nữ", sub: "Lịch sử Đảng", rate: 150000, fee: 70000, mode: "Online", img: "https://i.pravatar.cc/150?u=a31", days: [2,3,6], slots: [0,1], star: 4.4 },
+      { id: 32, name: "Lớp Kỹ Năng: Thuyết Trình Biện Luận (Mã: L32)", gender: "Nam", sub: "Kỹ năng thuyết trình", rate: 250000, fee: 125000, mode: "Online", img: "https://i.pravatar.cc/150?u=a32", days: [1,5,0], slots: [2,4], star: 4.8 },
+      { id: 33, name: "Lớp Y Khoa: Sinh Học Di Truyền (Mã: L33)", gender: "Nữ", sub: "Sinh học đại cương", rate: 220000, fee: 110000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a33", days: [2,4,6], slots: [1,2], star: 4.5 },
+      { id: 34, name: "Lớp Quay Dựng Video & Tiktok Master (Mã: L34)", gender: "Nam", sub: "Chụp ảnh & Quay phim", rate: 400000, fee: 200000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a34", days: [0,6], slots: [0,1,2], star: 4.9 },
+      { id: 35, name: "Lớp 12: Đọc Hiểu & Nghị Luận Văn Học (Mã: L35)", gender: "Nữ", sub: "Ngữ Văn & Nghị luận", rate: 210000, fee: 100000, mode: "Online", img: "https://i.pravatar.cc/150?u=a35", days: [1,3,4], slots: [3,4], star: 4.7 },
+      { id: 36, name: "Lớp Doanh Nghiệp: Quản Trị Dòng Tiền (Mã: L36)", gender: "Nam", sub: "Tài chính doanh nghiệp", rate: 300000, fee: 150000, mode: "Online", img: "https://i.pravatar.cc/150?u=a36", days: [2,5,6], slots: [1,3], star: 4.8 },
+      { id: 37, name: "Lớp ĐH: Cấu Trúc Dữ Liệu Javascript (Mã: L37)", gender: "Nữ", sub: "Lập trình Web", rate: 320000, fee: 160000, mode: "Online", img: "https://i.pravatar.cc/150?u=a37", days: [1,2,5], slots: [0,4], star: 4.6 },
+      { id: 38, name: "Lớp Kế Toán Thuế & Báo Cáo Tài Chính (Mã: L38)", gender: "Nam", sub: "Kế toán tài chính", rate: 290000, fee: 145000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a38", days: [3,4,6], slots: [1,2], star: 4.7 },
+      { id: 39, name: "Lớp Thi Bằng: Tiếng Pháp DELF A2 (Mã: L39)", gender: "Nữ", sub: "Tiếng Pháp DELF", rate: 380000, fee: 190000, mode: "Online", img: "https://i.pravatar.cc/150?u=a39", days: [1,3,5], slots: [2,3], star: 4.9 },
+      { id: 40, name: "Lớp 10: Vật Lý Cơ Học & Nhiệt Học (Mã: L40)", gender: "Nam", sub: "Vật lý đại cương", rate: 260000, fee: 130000, mode: "Online", img: "https://i.pravatar.cc/150?u=a40", days: [2,4,0], slots: [1,4], star: 4.5 },
+      { id: 41, name: "Lớp UI/UX Design Cơ Bản Figma (Mã: L41)", gender: "Nữ", sub: "Thiết kế đồ họa", rate: 350000, fee: 175000, mode: "Online", img: "https://i.pravatar.cc/150?u=a41", days: [1,2,4], slots: [3,4], star: 4.8 },
+      { id: 42, name: "Lớp Hệ Thống: Lập Trình Java Web (Mã: L42)", gender: "Nam", sub: "Lập trình Java", rate: 420000, fee: 210000, mode: "Online", img: "https://i.pravatar.cc/150?u=a42", days: [3,5,6], slots: [1,2], star: 4.7 },
+      { id: 43, name: "Lớp Kinh Tế: Lý Thuyết Xác Suất (Mã: L43)", gender: "Nữ", sub: "Xác suất thống kê", rate: 270000, fee: 135000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a43", days: [1,3,4], slots: [0,1], star: 4.6 },
+      { id: 44, name: "Lớp Giao Tiếp Công Sở Tiếng Anh (Mã: L44)", gender: "Nam", sub: "Tiếng Anh IELTS", rate: 340000, fee: 170000, mode: "Online", img: "https://i.pravatar.cc/150?u=a44", days: [2,5,0], slots: [2,4], star: 4.8 },
+      { id: 45, name: "Lớp Thi Nhạc Viện: Piano Nâng Cao (Mã: L45)", gender: "Nữ", sub: "Piano & Âm nhạc", rate: 450000, fee: 225000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a45", days: [0,6], slots: [1,2,3,4], star: 5.0 },
+      { id: 46, name: "Lớp ĐH Kinh Tế Quốc Dân: Vĩ Mô (Mã: L46)", gender: "Nam", sub: "Kinh tế vĩ mô", rate: 250000, fee: 125000, mode: "Online", img: "https://i.pravatar.cc/150?u=a46", days: [1,2,3], slots: [0,3], star: 4.5 },
+      { id: 47, name: "Lớp Giao Tiếp: Tiếng Nhật N4 Cấp Tốc (Mã: L47)", gender: "Nữ", sub: "Tiếng Nhật JLPT", rate: 330000, fee: 165000, mode: "Offline", img: "https://i.pravatar.cc/150?u=a47", days: [3,4,6], slots: [1,2], star: 4.7 },
+      { id: 48, name: "Lớp Kỹ Thuật: Cơ Học Lý Thuyết (Mã: L48)", gender: "Nam", sub: "Cơ học lý thuyết", rate: 280000, fee: 140000, mode: "Online", img: "https://i.pravatar.cc/150?u=a48", days: [1,4,5], slots: [2,4], star: 4.6 },
+      { id: 49, name: "Lớp Chạy Quảng Cáo: Google Ads/SEO (Mã: L49)", gender: "Nữ", sub: "Digital Marketing", rate: 400000, fee: 200000, mode: "Online", img: "https://i.pravatar.cc/150?u=a49", days: [2,3,5], slots: [1,3], star: 4.9 },
+      { id: 50, name: "Lớp ĐH: Thuật Toán C++ Cấu Trúc (Mã: L50)", gender: "Nam", sub: "Lập trình C++", rate: 360000, fee: 180000, mode: "Online", img: "https://i.pravatar.cc/150?u=a50", days: [1,6,0], slots: [0,2], star: 4.8 }
+    ];
+
+    let reviewsData = [
+        { name: "Phụ huynh Minh Anh", txt: "Gia sư dạy rất nhiệt tình, con làm được bài tập ngay.", img: "https://i.pravatar.cc/150?u=v1", star: 5 },
+        { name: "Học sinh Hoàng Long", txt: "Học trực tuyến với thầy rất dễ hiểu, không bị nhàm chán.", img: "https://i.pravatar.cc/150?u=v2", star: 5 }
+    ];
+
+    function validateLogin() {
+      const u = document.getElementById('userInput').value;
+      const p = document.getElementById('passInput').value;
+      const error = document.getElementById('loginError');
+
+      if (validUsers[u] && validUsers[u].pass === p) {
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('main-app').style.display = 'block';
+        document.getElementById('currentUserName').innerText = validUsers[u].name;
+        initApp();
+      } else {
+        error.style.display = 'block';
+        setTimeout(() => error.style.display = 'none', 3000);
+      }
+    }
+
+    function initApp() {
+      const subjects = [...new Set(tutors.map(t => t.sub))];
+      const subjectSelect = document.getElementById('subjectFilter');
+      subjectSelect.innerHTML = `<option value="all">Tất cả môn học</option>` + 
+                                subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+
+      const reviewTutorSelect = document.getElementById('reviewTutor');
+      reviewTutorSelect.innerHTML = `<option value="">-- Chọn lớp đang dạy --</option>` + 
+                                    tutors.slice(0,5).map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+
+      renderTutors(tutors);
+      renderTKB();
+      renderReviews();
+      document.getElementById('transID').innerText = Math.floor(100000 + Math.random() * 900000);
+    }
+
+    function filterData() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const subject = document.getElementById('subjectFilter').value;
+      const gender = document.getElementById('genderFilter').value;
+      const mode = document.getElementById('modeFilter').value;
+
+      const filtered = tutors.filter(t => {
+        const matchSearch = t.name.toLowerCase().includes(search) || t.sub.toLowerCase().includes(search);
+        const matchSubject = subject === "all" || t.sub === subject;
+        const matchGender = gender === "all" || t.gender === gender;
+        const matchMode = mode === "all" || t.mode === mode;
+        return matchSearch && matchSubject && matchGender && matchMode;
+      });
+
+      renderTutors(filtered);
+    }
+
+    function renderTutors(data) {
+      if(data.length === 0) {
+        document.getElementById('tutorList').innerHTML = `<p style="color:var(--secondary); grid-column: 1 / -1; text-align:center; padding: 50px;">Không tìm thấy lớp học phù hợp với bộ lọc hiện tại.</p>`;
+        return;
+      }
+      
+      document.getElementById('tutorList').innerHTML = data.map(t => `
+        <div class="tutor-card">
+          <span class="badge ${t.mode === 'Online' ? 'badge-online' : 'badge-offline'}">${t.mode}</span>
+          <img src="${t.img}">
+          <div style="font-weight:800; font-size:1.05rem; margin-bottom:5px; height: 42px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${t.name}</div>
+          <div style="color:var(--primary); font-weight:700; font-size:0.9rem; margin-bottom:5px;">${t.sub}</div>
+          <div style="font-size:0.8rem; color:var(--secondary); margin-bottom:10px;">Yêu cầu GS: <b>Gia sư ${t.gender}</b></div>
+          <div style="color:var(--secondary); font-size:0.85rem; margin-bottom:15px;">
+            Lương: <span style="color:var(--danger); font-weight:700;">${t.rate.toLocaleString()}đ</span>/ca
+          </div>
+          <button class="btn btn-primary" onclick="openHire(${t.id})">Xem lịch học sinh rảnh</button>
+        </div>
+      `).join('');
+    }
+
+    function openHire(id) {
+      const t = tutors.find(x => x.id === id);
+      document.getElementById('modalBox').style.width = '850px';
+      document.getElementById('modalContent').innerHTML = `
+        <div style="display:grid; grid-template-columns: 1fr 1.5fr; gap:30px;">
+          <div style="text-align:center;">
+            <img src="${t.img}" style="width:150px; height:150px; border-radius:50%; border:5px solid #f1f5f9;">
+            <h2 style="margin-top:20px; font-size:1.4rem;">${t.name}</h2>
+            <p style="color:var(--primary); font-weight:700; margin-top:5px;">${t.sub}</p>
+            <div style="margin-top:20px; text-align:left; background:#f8fafc; padding:15px; border-radius:15px; border:1px solid var(--border); font-size:0.9rem;">
+                <p style="margin-bottom:8px;">📌 <b>Hình thức:</b> ${t.mode}</p>
+                <p style="margin-bottom:8px;">📌 <b>Mức lương:</b> ${t.rate.toLocaleString()}đ/buổi</p>
+                <p>📌 <b>Phí nhận lớp:</b> <span style="color:var(--danger); font-weight:700;">${t.fee.toLocaleString()}đ</span> (Trừ vào ví)</p>
+            </div>
+          </div>
+          <div>
+            <h3>Đăng ký nhận lịch dạy</h3>
+            <p style="color:var(--secondary); font-size:0.9rem; margin-bottom:20px;">Chọn Thứ và Ca dạy khớp với lịch mong muốn của học sinh (ô màu trắng)</p>
+            <div style="margin-bottom:20px;">
+                <label style="font-weight:700; font-size:0.85rem;">1. Chọn Thứ dạy:</label>
+                <div style="display:flex; gap:8px; margin-top:10px;">
+                    ${[1,2,3,4,5,6,0].map(d => {
+                        const isFree = t.days.includes(d);
+                        const lbl = d === 0 ? "CN" : "Thứ " + (d+1);
+                        return `<div class="nav-btn" style="flex:1; border:1px solid var(--border); padding:10px; font-size:0.8rem; text-align:center; ${isFree ? 'background:#fff;' : 'background:#f1f5f9; color:#cbd5e1; cursor:not-allowed;'}" 
+                                onclick="${isFree ? `selectDay(${d}, this)` : ''}">${lbl}</div>`;
+                    }).join('')}
+                </div>
+            </div>
+            <div style="margin-bottom:25px;">
+                <label style="font-weight:700; font-size:0.85rem;">2. Chọn Ca dạy thích hợp:</label>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-top:10px;">
+                    ${timeSlots.map((s, idx) => {
+                        const isSlotFree = t.slots.includes(idx);
+                        return `<div class="nav-btn" style="border:1px solid var(--border); padding:10px; font-size:0.8rem; ${isSlotFree ? 'background:#fff;' : 'background:#f1f5f9; color:#cbd5e1; cursor:not-allowed;'}"
+                                onclick="${isSlotFree ? `selectSlot(${idx}, this)` : ''}">${s}</div>`;
+                    }).join('')}
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="confirmBooking(${t.id})">Nộp phí & Đăng ký nhận lớp ngay</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('hireModal').style.display = 'flex';
+    }
+
+    let tempD = null, tempS = null;
+    function selectDay(d, el) {
+        el.parentNode.querySelectorAll('.nav-btn').forEach(b => b.style.borderColor = '#e2e8f0');
+        el.style.borderColor = 'var(--primary)';
+        tempD = d;
+    }
+    function selectSlot(s, el) {
+        el.parentNode.querySelectorAll('.nav-btn').forEach(b => b.style.borderColor = '#e2e8f0');
+        el.style.borderColor = 'var(--primary)';
+        tempS = s;
+    }
+
+    function confirmBooking(id) {
+        if(tempD === null || tempS === null) return alert("Vui lòng chọn Thứ và Ca dạy khớp lịch!");
+
+        const isConflict = myClasses.some(c => c.d === tempD && c.s === tempS);
+        if (isConflict) {
+            alert("⚠️ TRÙNG LỊCH DẠY! Bạn đã nhận một lớp học khác vào khung giờ này rồi.");
+            return;
+        }
+
+        const t = tutors.find(x => x.id === id);
+        if(userBalance < t.fee) return alert("Số dư tài khoản của bạn không đủ để thanh toán phí kết nối lớp! Vui lòng nạp thêm tiền quỹ.");
+
+        userBalance -= t.fee;
+        myClasses.push({ name: "Học sinh lớp " + t.name.split(":")[0], sub: t.sub, d: tempD, s: tempS });
+        
+        document.getElementById('balanceDisplay').innerText = userBalance.toLocaleString();
+        document.getElementById('walletBal').innerText = userBalance.toLocaleString() + "đ";
+        
+        alert("🎉 Đăng ký nhận lớp thành công! Hệ thống đã ghi nhận lịch dạy vào Thời khóa biểu của bạn.");
+        closeModal();
+        renderTKB();
+    }
+
+    function renderTKB() {
+        let html = '';
+        timeSlots.forEach((slot, sIdx) => {
+            html += `<tr><td style="font-weight:700; font-size:0.7rem; color:var(--secondary); text-align:center;">${slot}</td>`;
+            for(let dIdx = 1; dIdx <= 7; dIdx++) {
+                const dayVal = dIdx === 7 ? 0 : dIdx;
+                const match = myClasses.find(c => c.d === dayVal && c.s === sIdx);
+                html += `<td>${match ? `<div class="tkb-event"><b>${match.sub}</b><br>${match.name}</div>` : ''}</td>`;
+            }
+            html += `</tr>`;
+        });
+        document.getElementById('tkbBody').innerHTML = html;
+    }
+
+    function switchTab(id, el) {
+        document.querySelectorAll('.sidebar-left .nav-btn').forEach(b => b.classList.remove('active'));
+        if(el) el.classList.add('active');
+        document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('sec-' + id).classList.add('active');
+    }
+
+    function renderReviews() {
+        document.getElementById('reviewContainer').innerHTML = reviewsData.map(r => {
+            let starsHTML = '';
+            for(let i = 0; i < 5; i++) {
+                starsHTML += `<i class="fa-solid fa-star" style="color: ${i < r.star ? '#fbbf24' : '#e2e8f0'}"></i>`;
+            }
+            return `
+            <div class="rating-item">
+                <img src="${r.img}">
+                <div>
+                    <div style="font-weight:700; font-size:0.85rem;">${r.name}</div>
+                    <div style="color:var(--secondary); font-size:0.75rem;">${r.txt}</div>
+                    <div style="font-size:0.7rem; margin-top:5px;">${starsHTML}</div>
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+
+    function submitReview() {
+        const tutorId = document.getElementById('reviewTutor').value;
+        const star = parseInt(document.getElementById('reviewStar').value);
+        const text = document.getElementById('reviewText').value;
+
+        if(!tutorId || !text.trim()) {
+            alert("Vui lòng chọn lớp học và điền nội dung báo cáo tiến độ!");
+            return;
+        }
+
+        const className = tutors.find(t => t.id == tutorId).name;
+        const userName = document.getElementById('currentUserName').innerText;
+        const userImg = "https://i.pravatar.cc/150?u=" + Math.floor(Math.random() * 100);
+
+        reviewsData.unshift({
+            name: `${userName} (Báo cáo lớp: ${className.split(":")[0]})`,
+            txt: text,
+            img: userImg,
+            star: star === 1 ? 1 : 5
+        });
+
+        document.getElementById('reviewText').value = '';
+        renderReviews();
+        alert("Báo cáo tiến độ của bạn đã được gửi tới hệ thống quản lý trung tâm!");
+    }
+
+    // NẠP TIỀN QUỸ TÀI KHOẢN
+    let selectedTopupAmount = 500000;
+    function selectPayment(el) {
+        document.querySelectorAll('.payment-card').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+    }
+    function selectAmount(amt, el) {
+        document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('customAmountInput').value = '';
+        updateSummary(amt);
+    }
+    function customAmount() {
+        document.querySelectorAll('.amount-chip').forEach(c => c.classList.remove('active'));
+        let val = document.getElementById('customAmountInput').value;
+        let amt = val ? parseInt(val) : 0;
+        updateSummary(amt);
+    }
+    function updateSummary(amt) {
+        selectedTopupAmount = amt;
+        let formatted = amt.toLocaleString() + 'đ';
+        document.getElementById('summaryAmount').innerText = formatted;
+        document.getElementById('totalAmount').innerText = formatted;
+    }
+    function processPayment() {
+        if(selectedTopupAmount <= 0) return alert("Vui lòng chọn hoặc nhập số tiền hợp lệ!");
+        document.getElementById('modalBox').style.width = '450px';
+        document.getElementById('modalContent').innerHTML = `
+            <div style="text-align:center;">
+                <h2 style="margin-bottom:10px; font-size: 1.5rem;">Quét mã QR để nạp quỹ</h2>
+                <p style="color:var(--secondary); margin-bottom:20px; font-size:0.9rem;">Sử dụng App Ngân hàng hoặc Ví điện tử quét mã kết nối</p>
+                <div style="background: white; padding: 15px; border-radius: 15px; display: inline-block; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=TutorConnect_TutorDeposit_${selectedTopupAmount}" alt="QR Code" style="display:block;">
+                </div>
+                <div style="font-size:1.8rem; font-weight:800; color:var(--primary); margin-bottom: 25px;">
+                    ${selectedTopupAmount.toLocaleString()}đ
+                </div>
+                <button class="btn btn-primary" onclick="confirmFakePayment()">Đã chuyển tiền (Giả lập kiểm tra)</button>
+            </div>
+        `;
+        document.getElementById('hireModal').style.display = 'flex';
+    }
+    function confirmFakePayment() {
+        userBalance += selectedTopupAmount;
+        document.getElementById('balanceDisplay').innerText = userBalance.toLocaleString();
+        document.getElementById('walletBal').innerText = userBalance.toLocaleString() + "đ";
+        document.getElementById('transID').innerText = Math.floor(100000 + Math.random() * 900000);
+        alert("Giao dịch thành công! Đã cộng ví " + selectedTopupAmount.toLocaleString() + "đ thành công.");
+        closeModal();
+    }
+    function closeModal() { 
+        document.getElementById('hireModal').style.display = 'none'; 
+        tempD = null; tempS = null; 
+    }
+
+    // --- LOGIC TRỢ LÝ AI QUÉT TÌM LỚP ---
+    function toggleChat() {
+      const chatWin = document.getElementById('aiChatWindow');
+      if(chatWin.style.display === 'flex') {
+          chatWin.style.display = 'none';
+      } else {
+          chatWin.style.display = 'flex';
+          setTimeout(() => document.getElementById('chatInput').focus(), 100);
+      }
+    }
+
+    function sendQuickReply(text) {
+        document.getElementById('chatInput').value = text;
+        sendChat();
+    }
+
+    function sendChat() {
+      const inputEl = document.getElementById('chatInput');
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      appendUserMsg(text);
+      inputEl.value = '';
+
+      const typingInd = document.getElementById('typingIndicator');
+      typingInd.style.display = 'flex';
+      scrollToBottom();
+
+      setTimeout(() => {
+        typingInd.style.display = 'none';
+        processAILogic(text.toLowerCase());
+      }, 1500);
+    }
+
+    function appendUserMsg(text) {
+      const body = document.getElementById('chatBody');
+      const msg = document.createElement('div');
+      msg.className = 'chat-msg msg-user';
+      msg.innerText = text;
+      body.appendChild(msg);
+      scrollToBottom();
+    }
+
+    function appendAIMsg(htmlContent) {
+      const body = document.getElementById('chatBody');
+      const msg = document.createElement('div');
+      msg.className = 'chat-msg msg-ai';
+      htmlContent = htmlContent.replace(/\n/g, '<br>');
+      msg.innerHTML = htmlContent;
+      body.appendChild(msg);
+      scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        const body = document.getElementById('chatBody');
+        body.scrollTop = body.scrollHeight;
+    }
+
+    // Thuật toán quét và chấm điểm lớp phù hợp cho Gia sư
+    function processAILogic(query) {
+        let scoredTutors = tutors.map(t => {
+            let score = 0;
+            const subStr = t.sub.toLowerCase();
+            const nameStr = t.name.toLowerCase();
+            
+            // 1. Phân tích môn học
+            if (query.includes("toán") && subStr.includes("toán")) score += 20;
+            if (query.includes("văn") && subStr.includes("văn")) score += 20;
+            if ((query.includes("anh") || query.includes("ielts") || query.includes("tiếng anh")) && subStr.includes("anh")) score += 20;
+            if (query.includes("lý") && subStr.includes("lý")) score += 20;
+            if (query.includes("hóa") && subStr.includes("hóa")) score += 20;
+            if (query.includes("lập trình") && subStr.includes("lập trình")) score += 20;
+            if (query.includes("đàn") || query.includes("piano") || query.includes("guitar") || query.includes("nhạc")) {
+                if(subStr.includes("piano") || subStr.includes("guitar") || subStr.includes("nhạc")) score += 20;
+            }
+            
+            let words = query.split(" ");
+            words.forEach(w => { if (w.length > 3 && (subStr.includes(w) || nameStr.includes(w))) score += 5; });
+
+            // 2. Yêu cầu giới tính Gia sư
+            if ((query.includes("nữ") || query.includes("cô")) && t.gender === "Nữ") score += 10;
+            if ((query.includes("nam") || query.includes("thầy")) && t.gender === "Nam") score += 10;
+
+            // 3. Hình thức lớp học
+            if ((query.includes("online") || query.includes("trực tuyến")) && t.mode === "Online") score += 10;
+            if ((query.includes("offline") || query.includes("tại nhà")) && t.mode === "Offline") score += 10;
+
+            // 4. Lương cao / Lương hấp dẫn theo tư duy của Gia sư
+            if ((query.includes("lương cao") || query.includes("hấp dẫn")) && t.rate >= 350000) score += 8;
+            if (query.includes("trên 300") && t.rate > 300000) score += 10;
+
+            return { ...t, score };
+        });
+
+        scoredTutors.sort((a, b) => b.score - a.score);
+        let matches = scoredTutors.filter(t => t.score > 0);
+
+        if (matches.length > 0) {
+            let topMatches = matches.slice(0, 3);
+            let htmlResponse = `Hệ thống quét dữ liệu đã phát hiện thấy <b>${topMatches.length} lớp học phù hợp tốt nhất</b> với tiêu chí của bạn:<br>`;
+            
+            topMatches.forEach(t => {
+                htmlResponse += `
+                <div class="chat-mini-card">
+                    <img src="${t.img}" alt="avatar">
+                    <div class="chat-mini-info">
+                        <h4>${t.name.split(":")[0]}: ${t.sub}</h4>
+                        <p>Hình thức: ${t.mode} • Yêu cầu: ${t.gender}</p>
+                        <p style="color:var(--danger); font-weight:700;">Lương: ${t.rate.toLocaleString()}đ/ca</p>
+                    </div>
+                    <button class="chat-mini-btn" onclick="openHire(${t.id})">Xem</button>
+                </div>`;
+            });
+            
+            if(matches.length > 3) {
+                htmlResponse += `<div style="font-size: 0.8rem; color: var(--secondary); margin-top: 10px; text-align: center;">Hệ thống còn tìm được ${matches.length - 3} lớp khác. Hãy dùng thanh công cụ lọc để xem toàn bộ nhé!</div>`;
+            }
+
+            appendAIMsg(htmlResponse);
+        } else {
+            appendAIMsg(`Tiếc quá, hiện tại hệ thống chưa tìm thấy lớp học mới nào khớp chính xác với mô tả của bạn 🥲.\n\nBạn hãy thử tìm theo các từ khóa môn học chuẩn như: <b>Toán, Lập trình, IELTS, Piano, Vật lý...</b> nhé!`);
+        }
+    }
+  </script>
+</body>
+</html>
